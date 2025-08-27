@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The World of Bee Flight: An Interactive Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Honeycomb -->
+    <!-- Application Structure Plan: A thematic, single-page dashboard structure is chosen over a linear report format to enhance user engagement and facilitate non-linear exploration. The app is divided into four main thematic sections: 'Why Bees Fly', 'How Bees Fly', 'Navigation & Communication', and 'Global Impact'. This structure allows users to jump to topics of interest. Key statistics are highlighted in prominent cards for quick comprehension. Interactive elements like tabbed content for 'Why Bees Fly' and a species comparison chart in 'Global Impact' are designed to break down complex information into digestible chunks, encouraging active user participation rather than passive reading. New sections for "Ask the Bee Expert" and "Generate a Flight Log" add a layer of on-demand, LLM-powered interactivity, making the app more of a learning tool than a static report. The user can now ask custom questions or generate creative content. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Flight Purposes (Foraging, Reproduction, Hive Regulation). Goal: Organize & Inform. Viz/Method: Tabbed content cards (HTML/CSS/JS). Interaction: Clicking tabs reveals detailed text. Justification: Organizes multiple reasons for flight into a clean, interactive UI, preventing information overload. Library: Vanilla JS.
+        - Report Info: Bee Flight Speeds (Honey Bee, Bumble Bee, Solitary Bees). Goal: Compare. Viz/Method: Bar Chart (Chart.js). Interaction: Hovering over bars shows tooltips with exact speeds. Justification: A bar chart provides an immediate, clear visual comparison of the flight speeds of different bee species. Library: Chart.js.
+        - Report Info: Economic Value of Pollination. Goal: Inform & Impact. Viz/Method: Dynamic stat cards (HTML/CSS). Interaction: None, static display for high-impact numbers. Justification: Large, bold numbers effectively convey the immense economic significance without needing complex visualization. Library: N/A.
+        - Report Info: Waggle Dance Communication. Goal: Organize & Explain. Viz/Method: Structured HTML table with icons. Interaction: None. Justification: A table is the clearest way to present the structured, encoded information of the waggle dance, breaking down its components for easy understanding. Library: N/A.
+        - Report Info: Wingbeat Frequency. Goal: Inform. Viz/Method: Animated stat card. Interaction: A subtle pulse animation draws attention. Justification: Highlights a fascinating single data point in an engaging way. Library: N/A.
+        - Report Info: User-submitted questions. Goal: Inform & Engage. Viz/Method: LLM-powered chat interface. Interaction: User types a question and receives a detailed response. Justification: Adds dynamic, personalized learning beyond the static report content. Library: Gemini API.
+        - Report Info: Creative writing about bee flight. Goal: Engage & Narrate. Viz/Method: LLM-powered text generator. Interaction: Button click generates a new story. Justification: Enhances emotional connection and makes the topic more memorable through creative storytelling. Library: Gemini API.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FEFBF6;
+            color: #4A4A4A;
+        }
+        .honeycomb-bg {
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(255, 193, 7, 0.05), transparent 60%);
+        }
+        .nav-link {
+            transition: color 0.3s ease, border-bottom-color 0.3s ease;
+        }
+        .nav-link.active {
+            color: #D97706; /* amber-600 */
+            border-bottom-color: #D97706;
+        }
+        .nav-link:hover {
+            color: #F59E0B; /* amber-500 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .tab-button.active {
+            background-color: #FBBF24; /* amber-400 */
+            color: #4A4A4A;
+        }
+        .tab-button {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loading-dot {
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="min-h-screen honeycomb-bg">
+        <!-- Header & Navigation -->
+        <header class="sticky top-0 bg-white/80 backdrop-blur-md z-50 shadow-sm">
+            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="text-2xl font-bold text-amber-600">
+                    <span>🐝</span> The World of Flight
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#why" class="nav-link text-gray-600 border-b-2 border-transparent pb-1">Why Bees Fly</a>
+                    <a href="#how" class="nav-link text-gray-600 border-b-2 border-transparent pb-1">How Bees Fly</a>
+                    <a href="#navigate" class="nav-link text-gray-600 border-b-2 border-transparent pb-1">Navigation</a>
+                    <a href="#impact" class="nav-link text-gray-600 border-b-2 border-transparent pb-1">Global Impact</a>
+                    <a href="#llm-features" class="nav-link text-gray-600 border-b-2 border-transparent pb-1">Gemini Features</a>
+                </div>
+                 <div class="md:hidden">
+                    <select id="mobile-nav" class="bg-white border border-gray-300 rounded-md py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="#why">Why Bees Fly</option>
+                        <option value="#how">How Bees Fly</option>
+                        <option value="#navigate">Navigation</option>
+                        <option value="#impact">Global Impact</option>
+                        <option value="#llm-features">Gemini Features</option>
+                    </select>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-6 py-12">
+
+            <!-- Hero Section -->
+            <section class="text-center mb-20">
+                <h1 class="text-4xl md:text-6xl font-extrabold text-gray-800 mb-4">The Multifaceted World of Bee Flight</h1>
+                <p class="max-w-3xl mx-auto text-lg text-gray-600">
+                    More than just movement, a bee's flight is a complex symphony of purpose, physics, and communication that is essential for the survival of its colony and the health of our planet. Explore the science behind the buzz.
+                </p>
+            </section>
+
+            <!-- Section 1: Why Bees Fly -->
+            <section id="why" class="mb-20 scroll-mt-20">
+                <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">A Social & Survival Imperative</h2>
+                <p class="text-center text-gray-600 mb-10 max-w-2xl mx-auto">Flight is the engine of the bee colony, driving everything from daily chores to the very continuation of the species. This section explores the primary motivations that compel a bee to take to the air, revealing a behavior deeply intertwined with the collective needs of the hive.</p>
+                
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex justify-center border-b border-gray-200 mb-6">
+                        <button data-tab="foraging" class="tab-button active text-lg font-semibold py-3 px-6 rounded-t-lg">Foraging</button>
+                        <button data-tab="reproduction" class="tab-button text-lg font-semibold py-3 px-6 rounded-t-lg">Reproduction</button>
+                        <button data-tab="regulation" class="tab-button text-lg font-semibold py-3 px-6 rounded-t-lg">Hive Care</button>
+                    </div>
+                    <div id="tab-content" class="bg-white p-8 rounded-lg shadow-lg">
+                        <!-- Foraging Content -->
+                        <div id="foraging" class="tab-pane active fade-in">
+                            <h3 class="text-2xl font-bold mb-4 text-amber-700">Resource Provisioning</h3>
+                            <p class="text-gray-700 leading-relaxed">The most fundamental reason for flight is the relentless search for nectar and pollen. A worker bee can carry a load up to 80% of its body weight, flying at speeds of 15 mph to forage up to five miles from the hive. This incredible feat of strength and endurance is the primary way the colony gathers the resources it needs to survive and thrive.</p>
+                        </div>
+                        <!-- Reproduction Content -->
+                        <div id="reproduction" class="tab-pane hidden fade-in">
+                            <h3 class="text-2xl font-bold mb-4 text-amber-700">Colony & Species Continuation</h3>
+                            <p class="text-gray-700 leading-relaxed">Flight is central to reproduction. When a colony grows too large, the queen and a portion of the workers will swarm, flying off to establish a new home. Additionally, male drones fly to mate with young queens from other colonies in mid-air, a crucial process guided by pheromones that ensures genetic diversity and the propagation of the species.</p>
+                        </div>
+                        <!-- Hive Regulation Content -->
+                        <div id="regulation" class="tab-pane hidden fade-in">
+                            <h3 class="text-2xl font-bold mb-4 text-amber-700">Regulation & Defense</h3>
+                            <p class="text-gray-700 leading-relaxed">Inside the hive, flight serves critical functions. Bees fan their wings to create airflow, which regulates temperature and helps evaporate water from nectar to create honey. Flight is also a tool for defense; bees can swarm intruders at the hive entrance or use evasive zigzag patterns to escape predators, protecting the colony from threats.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: How Bees Fly -->
+            <section id="how" class="mb-20 scroll-mt-20">
+                <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">An Aerodynamic Masterclass</h2>
+                <p class="text-center text-gray-600 mb-10 max-w-2xl mx-auto">The physics of bee flight once puzzled scientists. This section delves into the remarkable biomechanics that allow these insects to generate immense lift with seemingly small wings, powered by an incredibly efficient metabolic engine.</p>
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-5xl font-extrabold text-amber-500 mb-2">230</div>
+                        <h3 class="text-xl font-semibold mb-2">Beats Per Second</h3>
+                        <p class="text-gray-600">Thoracic muscles contract in two directions, causing the wings to beat at an incredible rate, generating their signature buzz and powerful lift.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-5xl font-extrabold text-amber-500 mb-2">90°</div>
+                        <h3 class="text-xl font-semibold mb-2">Wing Arc</h3>
+                        <p class="text-gray-600">Unlike other insects, bees use a short, rapid wing arc. Their wings twist and rotate, creating complex airflow patterns to carry heavy loads.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-5xl font-extrabold text-amber-500 mb-2">4</div>
+                        <h3 class="text-xl font-semibold mb-2">Wings as 2</h3>
+                        <p class="text-gray-600">A comb-like ridge called hamuli locks the fore and hind wings together, allowing them to function as a single, powerful surface during flight.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Navigation & Communication -->
+            <section id="navigate" class="mb-20 scroll-mt-20">
+                <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">The Hive's High-Tech Network</h2>
+                <p class="text-center text-gray-600 mb-10 max-w-2xl mx-auto">Purposeful flight requires precise direction. Bees employ a sophisticated, multi-layered navigation system and a unique language of dance to guide their journeys and share vital information with their hive mates.</p>
+                <div class="grid md:grid-cols-2 gap-8 items-start">
+                    <div class="bg-white p-8 rounded-lg shadow-lg">
+                        <h3 class="text-2xl font-bold mb-4 text-amber-700">Redundant Compass Systems</h3>
+                        <p class="text-gray-700 mb-4">Bees navigate using a hierarchy of tools, ensuring they can find their way in any condition:</p>
+                        <ul class="space-y-3 text-gray-600">
+                            <li class="flex items-start"><span class="text-amber-500 mr-3 mt-1">☀️</span> <strong>Celestial Compass:</strong> They primarily use the sun's position, adjusting for its movement across the sky with an internal clock.</li>
+                            <li class="flex items-start"><span class="text-amber-500 mr-3 mt-1">☁️</span> <strong>Polarized Light:</strong> On cloudy days, they detect patterns of polarized light in the sky to infer the sun's location.</li>
+                            <li class="flex items-start"><span class="text-amber-500 mr-3 mt-1">🌍</span> <strong>Magnetic & Visual Cues:</strong> A magnetic sense and memory of landmarks provide additional layers of navigational backup.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-8 rounded-lg shadow-lg">
+                        <h3 class="text-2xl font-bold mb-4 text-amber-700">The Waggle Dance</h3>
+                        <p class="text-gray-700 mb-4">Foragers perform this figure-eight dance to communicate the location of resources. The dance encodes two key pieces of information:</p>
+                        <ul class="space-y-3 text-gray-600">
+                            <li class="flex items-start"><span class="text-amber-500 mr-3 mt-1">🧭</span> <strong>Direction:</strong> The angle of the central "waggle run" relative to vertical indicates the direction to fly in relation to the sun.</li>
+                            <li class="flex items-start"><span class="text-amber-500 mr-3 mt-1">📏</span> <strong>Distance:</strong> The duration of the waggle run tells other bees how far away the resource is located.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Global Impact -->
+            <section id="impact" class="mb-20 scroll-mt-20">
+                <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">A Tiny Flyer's Global Role</h2>
+                 <p class="text-center text-gray-600 mb-10 max-w-2xl mx-auto">The flight of a single bee, when multiplied by billions, becomes a cornerstone of global ecosystems and economies. This section quantifies their immense value and compares the flight characteristics of different bee species, each adapted for a specific ecological role.</p>
+                <div class="grid md:grid-cols-3 gap-8 text-center mb-12">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-4xl font-extrabold text-amber-500 mb-2">$577B</div>
+                        <h3 class="text-xl font-semibold mb-2">Global Food Production</h3>
+                        <p class="text-gray-600">The annual value of global crops that rely on pollinators like bees.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-4xl font-extrabold text-amber-500 mb-2">75%</div>
+                        <h3 class="text-xl font-semibold mb-2">Of Edible Plantations</h3>
+                        <p class="text-gray-600">The percentage of the world's fruit, nut, and vegetable crops that depend on pollination.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="text-4xl font-extrabold text-amber-500 mb-2">$15B</div>
+                        <h3 class="text-xl font-semibold mb-2">U.S. Honey Bee Value</h3>
+                        <p class="text-gray-600">The annual contribution of managed honey bees to U.S. agriculture alone.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold mb-4 text-center text-amber-700">Species Flight Comparison</h3>
+                    <div class="chart-container">
+                        <canvas id="speciesSpeedChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: Gemini LLM Features -->
+            <section id="llm-features" class="scroll-mt-20">
+                <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">Explore with Gemini</h2>
+                <p class="text-center text-gray-600 mb-10 max-w-2xl mx-auto">These features are powered by the Gemini API, bringing the content to life through interactive intelligence and creative generation.</p>
+
+                <div class="grid md:grid-cols-2 gap-8 items-start">
+                    <div class="bg-white p-8 rounded-lg shadow-lg flex flex-col h-full">
+                        <h3 class="text-2xl font-bold mb-4 text-amber-700">✨ Ask the Bee Expert</h3>
+                        <div id="chat-container" class="border rounded-md p-4 mb-4 bg-gray-50 flex-grow overflow-y-auto max-h-[400px]">
+                            <p class="text-gray-500 italic">Ask me anything about bee flight!</p>
+                        </div>
+                        <div class="flex">
+                            <input type="text" id="chat-input" placeholder="e.g., How do bees see in the dark?" class="flex-grow rounded-l-md border border-gray-300 p-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <button id="chat-button" class="bg-amber-500 text-white rounded-r-md px-4 py-2 font-bold hover:bg-amber-600 transition-colors duration-200">
+                                Send ✨
+                            </button>
+                        </div>
+                        <div id="chat-loading" class="mt-2 text-center hidden">
+                            <div class="flex justify-center space-x-1">
+                                <span class="loading-dot w-2 h-2 bg-amber-500 rounded-full"></span>
+                                <span class="loading-dot w-2 h-2 bg-amber-500 rounded-full"></span>
+                                <span class="loading-dot w-2 h-2 bg-amber-500 rounded-full"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-lg shadow-lg flex flex-col h-full">
+                        <h3 class="text-2xl font-bold mb-4 text-amber-700">✨ Generate a Flight Log</h3>
+                        <p class="text-gray-700 mb-4 flex-grow">Generate a short, creative story from the perspective of a bee on a typical day's flight, from leaving the hive to returning home with nectar.</p>
+                        <div id="flight-log-output" class="border rounded-md p-4 mb-4 bg-gray-50 flex-grow">
+                            <p class="text-gray-500 italic">Click the button below to generate a new flight log.</p>
+                        </div>
+                        <button id="generate-log-button" class="bg-amber-500 text-white rounded-md px-4 py-2 font-bold hover:bg-amber-600 transition-colors duration-200">
+                            Generate New Log ✨
+                        </button>
+                        <div id="log-loading" class="mt-2 text-center hidden">
+                             <div class="flex justify-center space-x-1">
+                                <span class="loading-dot w-2 h-2 bg-amber-500 rounded-full"></span>
+                                <span class="loading-dot w-2 h-2 bg-amber-500 rounded-full"></span>
+                                <span class="loading-dot w-2 h-2 bg-amber-500 rounded-full"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Tab functionality
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabPanes = document.querySelectorAll('.tab-pane');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tab = button.dataset.tab;
+
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    tabPanes.forEach(pane => {
+                        if (pane.id === tab) {
+                            pane.classList.remove('hidden');
+                            pane.classList.add('active');
+                        } else {
+                            pane.classList.add('hidden');
+                            pane.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            // Smooth scrolling and active nav link highlighting
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('section[id]');
+            const mobileNav = document.getElementById('mobile-nav');
+
+            function updateActiveLink() {
+                let index = sections.length;
+
+                while(--index && window.scrollY + 100 < sections[index].offsetTop) {}
+                
+                navLinks.forEach((link) => link.classList.remove('active'));
+                if (index >= 0 && navLinks[index]) {
+                   navLinks[index].classList.add('active');
+                   mobileNav.value = navLinks[index].getAttribute('href');
+                }
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+            
+            mobileNav.addEventListener('change', function(e) {
+                document.querySelector(this.value).scrollIntoView({ behavior: 'smooth' });
+            });
+
+            window.addEventListener('scroll', updateActiveLink);
+            updateActiveLink();
+
+            // Chart.js: Species Speed Comparison
+            const ctx = document.getElementById('speciesSpeedChart').getContext('2d');
+            const speciesSpeedChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Honey Bee', 'Bumble Bee', 'Solitary Bees (Avg)'],
+                    datasets: [{
+                        label: 'Average Flight Speed (mph)',
+                        data: [15, 10, 11.5], // Using 11.5 as average for 8-15 range
+                        backgroundColor: [
+                            'rgba(251, 191, 36, 0.6)', // amber-400
+                            'rgba(245, 158, 11, 0.6)', // amber-500
+                            'rgba(217, 119, 6, 0.6)'  // amber-600
+                        ],
+                        borderColor: [
+                            'rgba(251, 191, 36, 1)',
+                            'rgba(245, 158, 11, 1)',
+                            'rgba(217, 119, 6, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        if (context.label === 'Solitary Bees (Avg)') {
+                                            label += '8 - 15 mph';
+                                        } else {
+                                            label += context.parsed.y + ' mph';
+                                        }
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Speed (mph)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gemini API Integration
+            const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=";
+            const apiKey = "";
+            const chatInput = document.getElementById('chat-input');
+            const chatButton = document.getElementById('chat-button');
+            const chatContainer = document.getElementById('chat-container');
+            const chatLoading = document.getElementById('chat-loading');
+            const generateLogButton = document.getElementById('generate-log-button');
+            const logOutput = document.getElementById('flight-log-output');
+            const logLoading = document.getElementById('log-loading');
+
+            const chatHistory = [];
+
+            async function callGeminiApi(prompt, isGrounded) {
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: { parts: [{ text: "You are a friendly and knowledgeable bee expert. Provide accurate and concise information about bee flight, biology, and behavior. Respond conversationally." }] },
+                };
+                
+                if (isGrounded) {
+                    payload.tools = [{ "google_search": {} }];
+                }
+
+                try {
+                    const response = await fetch(API_URL + apiKey, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        return candidate.content.parts[0].text;
+                    } else {
+                        return "Sorry, I couldn't find an answer for that right now.";
+                    }
+                } catch (error) {
+                    console.error('API Error:', error);
+                    return "There was an error communicating with the expert. Please try again.";
+                }
+            }
+            
+            async function askBeeExpert() {
+                const question = chatInput.value.trim();
+                if (!question) return;
+
+                const userMessage = document.createElement('div');
+                userMessage.classList.add('text-right', 'mb-2');
+                userMessage.innerHTML = `<span class="bg-blue-200 text-blue-800 rounded-lg px-4 py-2 inline-block max-w-sm">${question}</span>`;
+                chatContainer.appendChild(userMessage);
+
+                chatInput.value = '';
+                chatLoading.classList.remove('hidden');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+
+                const expertResponse = await callGeminiApi(question, true);
+
+                chatLoading.classList.add('hidden');
+                const expertMessage = document.createElement('div');
+                expertMessage.classList.add('text-left', 'mb-2');
+                expertMessage.innerHTML = `<span class="bg-gray-200 text-gray-800 rounded-lg px-4 py-2 inline-block max-w-sm">${expertResponse}</span>`;
+                chatContainer.appendChild(expertMessage);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+
+            async function generateFlightLog() {
+                logOutput.innerHTML = '';
+                logLoading.classList.remove('hidden');
+
+                const logPrompt = "Write a short, creative story from the first-person perspective of a foraging honey bee. Describe the feeling of leaving the hive, navigating using the sun, finding a field of flowers, collecting nectar, and returning home to perform the waggle dance for your sisters. Use a friendly and descriptive tone.";
+                const flightLog = await callGeminiApi(logPrompt, false);
+
+                logLoading.classList.add('hidden');
+                logOutput.innerHTML = `<p class="text-gray-700 leading-relaxed">${flightLog}</p>`;
+            }
+
+            chatButton.addEventListener('click', askBeeExpert);
+            chatInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    askBeeExpert();
+                }
+            });
+
+            generateLogButton.addEventListener('click', generateFlightLog);
+        });
+    </script>
+</body>
+</html>
